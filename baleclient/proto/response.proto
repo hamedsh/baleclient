@@ -1,0 +1,337 @@
+syntax = "proto3";
+
+package bale.response;
+
+import "baleclient/proto/struct.proto";
+
+message Response {
+  WsResponse ws_response = 1;
+  WsUpdate ws_update = 2;
+  EmptyMessage terminate_session = 3;
+  Pong pong = 4;
+  EmptyMessage handshake = 5;
+}
+
+message WsResponse {
+  WsError error = 1;
+  bytes response = 2;
+  int64 index = 3;
+}
+
+message WsError {
+  int64 code = 1;
+  string message = 2;
+  bale.struct.MapValue details = 3;
+}
+
+message WsUpdate {
+  Update update = 1;
+}
+
+message Update {
+  ComposedUpdate composed_update = 1;
+  int64 update_id = 3;
+  int64 date = 4;
+}
+
+message ComposedUpdate {
+  bale.struct.InfoMessage message_sent = 4;
+  UpdateMessage message = 55;
+  MessagesDeleted message_deleted = 46;
+  ChatEvent chat_cleared = 47;
+  ChatEvent chat_deleted = 48;
+  MessageEdited message_edited = 162;
+  UserTextChanged username_changed = 209;
+  UserTextChanged about_changed = 210;
+  GroupMessagePinned group_message_pinned = 721;
+  GroupPinRemoved group_pin_removed = 722;
+  UserBlockEvent user_blocked = 2629;
+  UserBlockEvent user_unblocked = 2630;
+}
+
+
+message UpdateMessage {
+  bale.struct.Peer peer = 1;
+  int64 sender_uid = 2;
+  int64 date = 3;
+  int64 rid = 4;
+  bale.struct.Message message = 5;
+  bale.struct.QuotedMessage quoted_message = 7;
+  bale.struct.MessageId previous_message_id = 9;
+}
+
+message GetMessageViews {
+  repeated bale.struct.MessagesViews containers = 1;
+}
+
+message LoadHistory {
+  repeated bale.struct.MessageContainer history = 1;
+}
+
+message JoinGroup {
+  bale.struct.Group group = 1;
+  int64 seq = 2;
+  int64 rid = 6;
+  repeated bale.struct.UserOutPeer users = 7;
+  int64 inviter_uid = 8;
+  int64 group_seq = 9;
+}
+
+message JoinPublicGroup {
+  bale.struct.Group group = 1;
+  int64 seq = 2;
+  int64 rid = 6;
+  repeated bale.struct.UserOutPeer users = 7;
+  int64 inviter_uid = 8;
+  int64 group_seq = 9;
+}
+
+message LoadUsers {
+  repeated bale.struct.User users = 1;
+}
+
+message LoadFullUsers {
+  repeated bale.struct.FullUser full_users = 1;
+}
+
+message CheckNickName {
+  bool available = 1;
+}
+
+message GetFullGroup {
+  bale.struct.FullGroup full_group = 1;
+}
+
+message SearchContacts {
+  repeated bale.struct.User users = 1;
+  repeated bale.struct.UserOutPeer user_peers = 2;
+  repeated bale.struct.Group groups = 4;
+  repeated bale.struct.GroupOutPeer group_peers = 5;
+}
+
+message CreateGroup {
+  int64 seq = 1;
+  int64 date = 2;
+  bale.struct.Group group = 3;
+  repeated bale.struct.UserOutPeer users = 5;
+  repeated bale.struct.UserOutPeer not_added_users = 6;
+  string invite_link = 7;
+}
+
+message EditGroupAvatar {
+  bale.struct.Avatar avatar = 1;
+  int64 seq = 2;
+  bytes state = 3;
+  int64 date = 4;
+}
+
+message GetGroupInviteUrl {
+  string url = 1;
+}
+
+message RevokeInviteUrl {
+  string url = 1;
+}
+
+message InviteUsers {
+  repeated bale.struct.UserOutPeer not_added_user_peers = 1;
+}
+
+message LoadMembers {
+  repeated bale.struct.Member members = 1;
+  bytes next = 2;
+}
+
+message GetGroupMembersCount {
+  int64 members_count = 1;
+}
+
+message GetNasimFileUploadUrl {
+  int64 file_id = 1;
+  string url = 2;
+  bool duplicate = 3;
+  int64 chunk_size = 4;
+  int64 block_size = 5;
+}
+
+message StartPhoneAuth {
+  string transaction_hash = 1;
+  bool is_registered = 2;
+  int64 sent_code_type = 5;
+  bale.struct.Int64Value code_expiration_date = 6;
+  int64 next_send_code_type = 7;
+  bale.struct.Int64Value next_send_code_wait_time = 8;
+  bale.struct.Int32Value code_timeout = 9;
+}
+
+message Auth {
+  bale.struct.User user = 2;
+  bale.struct.StringValue jwt = 4;
+}
+
+message LoadGroupAvatars {
+  bale.struct.Avatars avatars = 1;
+}
+
+message LoadPinnedMessages {
+  repeated bale.struct.MessageContainer pinned_messages = 1;
+}
+
+message GetNasimFileUrl {
+  bale.struct.FileUrlDescription file_url = 1;
+}
+
+message GetParameters {
+  repeated bale.struct.ExtKeyValue params = 1;
+}
+
+message LoadDialogs {
+  repeated bale.struct.Group groups = 1;
+  repeated bale.struct.User users = 2;
+  repeated bale.struct.Dialog dialogs = 3;
+  repeated bale.struct.UserOutPeer user_peers = 4;
+  repeated bale.struct.GroupOutPeer group_peers = 5;
+}
+
+message DefaultResponse {
+  int64 seq = 1;
+  int64 date = 2;
+}
+
+message MessageSetReaction {
+  repeated bale.struct.Reaction reactions = 2;
+}
+
+enum GiftOpenning {
+  GIFT_OPENNING_ALREADY_RECEIVED = 0;
+  GIFT_OPENNING_SOLD_OUT = 1;
+  GIFT_OPENNING_GIFT_CREATOR = 2;
+  GIFT_OPENNING_SUCCESSFUL = 3;
+  GIFT_OPENNING_PENDING = 4;
+}
+
+message OpenGiftPacket {
+  repeated bale.struct.Winner receivers = 1;
+  GiftOpenning status = 2;
+  int64 openned_count = 3;
+  bale.struct.Int64Value win_amount = 4;
+  bale.struct.Int64Value rank = 5;
+}
+
+message Upvote {
+  repeated bale.struct.InfoMessage messages = 1;
+  int64 limit = 2;
+}
+
+message UpvoteResponse {
+  Upvote upvote = 1;
+}
+
+message GetMyKifpools {
+  repeated bale.struct.Wallet wallet = 1;
+  bale.struct.StringValue first_name = 2;
+  bale.struct.StringValue last_name = 3;
+}
+
+message EmptyMessage {
+}
+
+message Pong {
+  int64 id = 1;
+}
+
+message MessagesDeleted {
+  bale.struct.Peer peer = 1;
+  repeated int64 rids = 2;
+  bale.struct.DeleteDates dates = 3;
+}
+
+message ChatEvent {
+  bale.struct.Peer peer = 1;
+}
+
+message MessageEdited {
+  bale.struct.Peer peer = 1;
+  int64 rid = 2;
+  bale.struct.Message message = 3;
+  bale.struct.Int64Value date = 4;
+  bale.struct.Int64Value sender_uid = 5;
+}
+
+message UserTextChanged {
+  int64 uid = 1;
+  bale.struct.StringValue value = 2;
+}
+
+message GroupMessagePinned {
+  int64 group_id = 1;
+  bale.struct.MessageContainer message = 2;
+}
+
+message GroupPinRemoved {
+  int64 group_id = 1;
+  bale.struct.MessageId message = 2;
+}
+
+message UserBlockEvent {
+  int64 uid = 1;
+}
+
+message SendMessage {
+  int64 seq = 1;
+  int64 date = 2;
+  repeated bale.struct.ExtData ext = 4;
+}
+
+message InfoPeers {
+  repeated bale.struct.InfoPeer peers = 1;
+}
+
+message ImportContacts {
+  int64 seq = 1;
+  int64 date = 2;
+  repeated bale.struct.InfoPeer peers = 4;
+}
+
+message GetMessagesReactions {
+  repeated MessageReactions messages = 1;
+}
+
+message MessageReactions {
+  int64 rid = 1;
+  int64 date = 2;
+  repeated bale.struct.Reaction reactions = 3;
+}
+
+message GetMessageReactionsList {
+  repeated ReactionData reactions = 1;
+}
+
+message ReactionData {
+  int64 uid = 1;
+  string code = 2;
+  int64 date = 3;
+}
+
+message GetPins {
+  repeated bale.struct.MessageContainer pins = 1;
+  int64 count = 2;
+}
+
+message GetMemberPermissions {
+  bale.struct.Permissions permissions = 1;
+}
+
+message GetBannedUsers {
+  repeated BanData users = 3;
+}
+
+message BanData {
+  bale.struct.Int64Value banned_uid = 1;
+  bale.struct.Int64Value banner_uid = 2;
+}
+
+message GetMessageUpvoters {
+  bale.struct.StringValue load_more_state = 1;
+  repeated bale.struct.Int64Value users = 2;
+}
