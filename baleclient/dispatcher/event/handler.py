@@ -22,23 +22,26 @@ class CallableObject:
     awaitable: bool = field(init=False)
 
     def __post_init__(self) -> None:
-        callback = inspect.unwrap(self.callback)
-        self.awaitable = inspect.isawaitable(callback) or inspect.iscoroutinefunction(
-            callback
-        )
+        self._unwrapped = inspect.unwrap(self.callback)
+        self._parameters = inspect.signature(self._unwrapped).parameters
+        self.awaitable = inspect.isawaitable(
+            self._unwrapped
+        ) or inspect.iscoroutinefunction(self._unwrapped)
 
     async def call(self, *args: Any, **kwargs: Any) -> Any:
-        callback = inspect.unwrap(self.callback)
-        sig = inspect.signature(callback)
         filtered_kwargs = {}
 
-        for name, param in sig.parameters.items():
+        for name, param in self._parameters.items():
+            annotation = param.annotation  # a str under postponed annotations
             if name in kwargs:
                 filtered_kwargs[name] = kwargs[name]
-            elif param.annotation.__name__ == "Client" and "client" in kwargs:
+            elif (
+                getattr(annotation, "__name__", annotation) == "Client"
+                and "client" in kwargs
+            ):
                 filtered_kwargs[name] = kwargs["client"]
 
-        wrapped = partial(callback, *args, **filtered_kwargs)
+        wrapped = partial(self._unwrapped, *args, **filtered_kwargs)
         if self.awaitable:
             return await wrapped()
 
@@ -63,6 +66,11 @@ class FilterObject(CallableObject):
 
         if isinstance(self.callback, Filter):
             self.awaitable = True
+
+    async def call(self, *args: Any, **kwargs: Any) -> Any:
+        if self.magic is not None:  # pure in-memory check, no thread needed
+            return self._unwrapped(*args)
+        return await super().call(*args, **kwargs)
 
 
 @dataclass

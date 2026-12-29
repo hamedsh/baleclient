@@ -267,7 +267,7 @@ def _install_global_signal_handlers(loop):
 @dataclass
 class IgnoredUpdates:
     event_type: str
-    targets: List[Any] = field(default_factory=list)
+    targets: Set[Any] = field(default_factory=set)
 
 
 @asynccontextmanager
@@ -655,13 +655,14 @@ class Client:
             asyncio.run(self._run_async())
 
     def _should_ignore(self, event_type: str, event: Any) -> bool:
-        if event_type == "message":
-            message_id = getattr(event, "message_id", None)
-            if message_id not in self._ignored_messages.targets:
-                return False
+        if event_type != self._ignored_messages.event_type:
+            return False
 
-            self._ignored_messages.targets.remove()
+        message_id = getattr(event, "message_id", None)
+        if message_id not in self._ignored_messages.targets:
+            return False
 
+        self._ignored_messages.targets.discard(message_id)
         return True
 
     async def handle_update(self, update: UpdateBody) -> None:
@@ -699,7 +700,6 @@ class Client:
     ) -> BinaryIO:
         async for chunk in stream:
             destination.write(chunk)
-            destination.flush()
         if seek is True:
             destination.seek(0)
         return destination
@@ -918,7 +918,7 @@ class Client:
         peer = self._resolve_peer(chat)
 
         message_id = message_id or generate_id()
-        self._ignored_messages.targets.append(message_id)
+        self._ignored_messages.targets.add(message_id)
 
         content = MessageContent(text=TextMessage(value=text))
 
@@ -3194,7 +3194,7 @@ class Client:
         peer = self._resolve_peer(chat)
 
         message_id = message_id or generate_id()
-        self._ignored_messages.targets.append(message_id)
+        self._ignored_messages.targets.add(message_id)
 
         if isinstance(file_info, DocumentMessage) and use_own_content:
             document = file_info

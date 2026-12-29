@@ -46,6 +46,7 @@ class AiohttpSession(BaseSession):
 
         self.user_agent = user_agent or DEFAULT_USER_AGENT
         self.proxy = proxy
+        self._receive_tasks: set = set()
 
     def _build_headers(self, token: str) -> Dict[str, str]:
         return {"User-Agent": self.user_agent, "Cookie": f"access_token={token}"}
@@ -75,7 +76,10 @@ class AiohttpSession(BaseSession):
                 if msg.type != aiohttp.WSMsgType.BINARY:
                     continue
 
-                asyncio.create_task(self._handle_received_data(msg.data))
+                # The loop only keeps weak references to tasks, so hold them here.
+                task = asyncio.create_task(self._handle_received_data(msg.data))
+                self._receive_tasks.add(task)
+                task.add_done_callback(self._receive_tasks.discard)
 
         except Exception as e:
             print(f"WebSocket listening failed: {e}")
@@ -90,12 +94,14 @@ class AiohttpSession(BaseSession):
 
         future = asyncio.get_event_loop().create_future()
         self._pending_requests[future_key] = future
-        await self.ws.send_bytes(data)
 
         try:
+            await self.ws.send_bytes(data)
             return await asyncio.wait_for(future, timeout=timeout or self.timeout)
         except asyncio.TimeoutError as e:
             raise RuntimeError("WebSocket is not responding") from e
+        finally:
+            self._pending_requests.pop(future_key, None)
 
     async def make_request(
         self,
@@ -110,18 +116,17 @@ class AiohttpSession(BaseSession):
 
         future = asyncio.get_event_loop().create_future()
         self._pending_requests[request_id] = future
-        await self.ws.send_bytes(payload)
 
         try:
+            await self.ws.send_bytes(payload)
             response = await asyncio.wait_for(future, timeout=timeout or self.timeout)
             if response.error:
                 raise BaleError(response.error.message, response.error.topic)
 
             return self.decode_result(response.result, method)
 
-        except asyncio.TimeoutError:
+        finally:
             self._pending_requests.pop(request_id, None)
-            raise
 
     async def handshake_request(self):
         payload = self.get_handshake_payload()
