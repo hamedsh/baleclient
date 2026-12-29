@@ -8,7 +8,7 @@ import aiohttp
 from ...exceptions import BaleClientError, BaleError
 from ...methods import BaleMethod, BaleType
 from ...types import FileInput
-from ...utils import add_header, clean_grpc
+from ...utils import add_header, clean_grpc, request_type, response_type
 from .base import BaseSession
 
 DEFAULT_USER_AGENT = (
@@ -147,7 +147,7 @@ class AiohttpSession(BaseSession):
 
         url = f"{self.post_url}/{method.__service__}/{method.__method__}"
         data = method.model_dump(by_alias=True, exclude_none=True)
-        payload = add_header(self.encoder(data))
+        payload = add_header(self.encoder(data, request_type(method)))
 
         req = await self.session.post(url=url, headers=headers, data=payload)
         content = await req.read()
@@ -161,7 +161,9 @@ class AiohttpSession(BaseSession):
         if method.__returning__ is None:
             return content
 
-        result = self.decoder(clean_grpc(content))
+        result = self.decoder(
+            clean_grpc(content), response_type(method.__returning__)
+        )
         return method.__returning__.model_validate(result)
 
     async def upload(

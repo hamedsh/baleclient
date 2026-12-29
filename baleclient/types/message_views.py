@@ -34,7 +34,7 @@ class MessageViews(BaleObject):
         The 'views' count arrives nested under key "2" and then key "1",
         so this method flattens it for easier access in the model.
         """
-        data["2"] = data["2"]["1"]
+        data["2"] = data.get("2", {}).get("1", 0)
         return data
 
     if TYPE_CHECKING:

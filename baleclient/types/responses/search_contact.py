@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Optional
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from ..base import BaleObject
 from ..group_peer import GroupPeer
@@ -25,6 +25,15 @@ class ContactResponse(BaleObject):
 
     group: Optional[GroupPeer] = Field(None, alias="5")
     """Contains channel or group information if the contact is of that type."""
+
+    @model_validator(mode="before")
+    @classmethod
+    def first_match(cls, data: Any) -> Any:
+        # both fields are repeated on the wire
+        for key in ("2", "5"):
+            if isinstance(data.get(key), list):
+                data[key] = data[key][0]
+        return data
 
     if TYPE_CHECKING:
         # This init is only used for type checking and IDE autocomplete.

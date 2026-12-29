@@ -25,7 +25,8 @@ from ...types import (
     RequestBody,
     Response,
 )
-from ...utils import ProtoBuf
+from ...proto import request_pb2, response_pb2
+from ...utils import ProtoBuf, request_type, response_type
 
 if TYPE_CHECKING:
     from ..client import Client
@@ -88,26 +89,30 @@ class BaseSession(abc.ABC):
             body=RequestBody(
                 service=method.__service__,
                 method=method.__method__,
-                payload=method,
+                payload=self.encoder(
+                    method.model_dump(by_alias=True, exclude_none=True),
+                    request_type(method),
+                ),
                 metadata=self._get_meta_data(),
                 request_id=request_id,
             )
         )
 
         payload = request.model_dump(by_alias=True, exclude_none=True)
-        return self.encoder(payload)
+        return self.encoder(payload, request_pb2.Request)
 
     def decode_result(self, result: Any, method: BaleMethod[BaleType]) -> Any:
+        model_type = method.__returning__
+        result = self.decoder(result or b"", response_type(model_type))
         result["method_data"] = method
 
-        model_type = method.__returning__
         return model_type.model_validate(result, context={"client": self.client})
 
     def get_handshake_payload(self) -> bytes:
         request = Request(handshake=AuthBody(authorized=1, ready=1))
 
         payload = request.model_dump(by_alias=True, exclude_none=True)
-        return self.encoder(payload)
+        return self.encoder(payload, request_pb2.Request)
 
     def _get_meta(self) -> dict:
         return {
@@ -133,8 +138,8 @@ class BaseSession(abc.ABC):
         return MetaList(meta_list=ext)
 
     async def _handle_received_data(self, data: bytes) -> None:
-        data = self.decoder(data)
         try:
+            data = self.decoder(data, response_pb2.Response)
             received = Response.model_validate(data, context={"client": self.client})
         except Exception:
             if self.show_update_errors:

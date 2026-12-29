@@ -2,7 +2,6 @@ from typing import TYPE_CHECKING, List
 
 from pydantic import Field, model_validator
 
-from ..utils import decode_list
 from .base import BaleObject
 from .peer import Peer
 
@@ -33,13 +32,13 @@ class SelectedMessages(BaleObject):
     @classmethod
     def fix_fields(cls, data: dict) -> dict:
         """
-        Pre-processes incoming raw data to decode message IDs and dates.
+        Pre-processes incoming raw data.
 
-        - Decodes field "2" (message IDs) from a list of 64-bit varints.
-        - Decodes nested field "3" (dates) from a nested varint list under key "1".
+        - Defaults field "2" (message IDs) to an empty list.
+        - Unwraps field "3" (dates) from the list under key "1".
         """
-        data["2"] = decode_list(data["2"]) if "2" in data else []
-        data["3"] = decode_list(data["3"]["1"]) if "3" in data else []
+        data.setdefault("2", [])
+        data["3"] = data.get("3", {}).get("1", [])
         return data
 
     if TYPE_CHECKING:

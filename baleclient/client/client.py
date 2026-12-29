@@ -215,6 +215,7 @@ from ..types.responses import (
     ViewsResponse,
     WalletResponse,
 )
+from ..proto import request_pb2, response_pb2
 from ..utils import clean_grpc, extract_join_token, generate_id, parse_jwt
 from ..utils.grpc_post import (
     decode_jwt_payload,
@@ -433,7 +434,7 @@ class Client:
 
         # 1) Normal path
         try:
-            decoded = self.session.decoder(payload)
+            decoded = self.session.decoder(payload, response_pb2.Auth)
             model = ValidateCodeResponse.model_validate(decoded)
             self.__token = model.jwt.value
             self._me = self._check_token(model.user)
@@ -513,7 +514,7 @@ class Client:
             ping_id = self._ping_id
             request = Request(ping=IntValue(value=ping_id))
             payload = request.model_dump(exclude_none=True, by_alias=True)
-            data = self.session.encoder(payload)
+            data = self.session.encoder(payload, request_pb2.Request)
 
             try:
                 await self.session.send_bytes(data, f"ping_{ping_id}")

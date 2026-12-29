@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Any, Dict, List
 
 from pydantic import Field, model_validator
 
-from ..utils import decode_list
 from .base import BaleObject
 
 
@@ -47,21 +46,16 @@ class Reaction(BaleObject):
         """
         Pre-process incoming raw data before model instantiation.
 
-        Decodes the varint-encoded user list and extracts the count
-        from the nested structure.
+        Extracts the count from the nested structure.
 
         Args:
             data (Dict[str, Any]): Raw input dictionary with keys as strings.
 
         Returns:
-            Dict[str, Any]: Cleaned dictionary with decoded and extracted values.
+            Dict[str, Any]: Cleaned dictionary with the extracted count.
         """
-        if "1" in data:
-            # Decode varint-encoded list of user IDs
-            data["1"] = decode_list(data["1"])
-
         # Extract integer count from nested dict structure
-        data["3"] = data["3"]["1"]
+        data["3"] = data.get("3", {}).get("1", 0)
 
         return data
 

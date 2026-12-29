@@ -50,7 +50,7 @@ class StartPhoneAuth(BaleMethod):
     The method or type used to send the authentication code (e.g., SMS, call).
     """
 
-    options: Optional[dict] = Field(default_factory=lambda: {"0": 1}, alias="10")
+    options: Optional[bytes] = Field(b"\x00\x01", alias="10")
     """
     Additional options for the authentication process, such as configuration flags.
     """
@@ -67,7 +67,7 @@ class StartPhoneAuth(BaleMethod):
             device_hash: str,
             device_title: str,
             send_code_type: SendCodeType = SendCodeType.DEFAULT,
-            options: Optional[dict] = None,
+            options: Optional[bytes] = b"\x00\x01",
             **__pydantic_kwargs,
         ) -> None:
             super().__init__(

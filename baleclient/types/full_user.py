@@ -21,6 +21,14 @@ class ExInfo(BaleObject):
     identified: IntBool = Field(False, alias="2")
     """Indicates if the peer is verified (has the blue badge)."""
 
+    @model_validator(mode="before")
+    @classmethod
+    def unwrap_identified(cls, data: Any) -> Any:
+        # sent as a BoolValue; an empty one means False
+        if isinstance(data, dict) and isinstance(data.get("2"), dict):
+            data["2"] = data["2"].get("1", False)
+        return data
+
     if TYPE_CHECKING:
 
         def __init__(

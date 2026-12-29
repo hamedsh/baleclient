@@ -59,9 +59,9 @@ class PacketResponse(BaleObject):
             data["1"] = [data["1"]]
 
         if "4" in data:
-            data["4"] = data["4"]["1"]
+            data["4"] = data["4"].get("1", 0)
 
         if "5" in data:
-            data["5"] = data["5"]["1"]
+            data["5"] = data["5"].get("1", 0)
 
         return data

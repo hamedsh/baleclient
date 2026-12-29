@@ -29,7 +29,7 @@ class OpenGiftPacket(BaleMethod):
     receiver_token: str = Field(..., alias="2")
     """A unique token representing the user's attempt to open the packet."""
 
-    page_no: dict = Field(default_factory=dict, alias="3")
+    page_no: bytes = Field(b"", alias="3")
     """Pagination info if the result is spread over multiple pages."""
 
     order_type: int = Field(3, alias="4")
@@ -43,14 +43,14 @@ class OpenGiftPacket(BaleMethod):
             *,
             message: InfoMessage,
             receiver_token: str,
-            page_no: dict = None,
+            page_no: bytes = b"",
             order_type: int = 3,
             **__pydantic_kwargs,
         ) -> None:
             super().__init__(
                 message=message,
                 receiver_token=receiver_token,
-                page_no=page_no if page_no else {},
+                page_no=page_no,
                 order_type=order_type,
                 **__pydantic_kwargs,
             )
